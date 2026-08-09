@@ -1,0 +1,6 @@
+{
+  "name": "Champions Hub",
+  "description": "The official Champions Hub platform for challenge tracking, live leaderboards, app showcases, team metrics, and tournament rankings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
