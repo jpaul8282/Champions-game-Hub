@@ -6,6 +6,7 @@ import com.example.data.model.ChallengeTrackingEntity
 import com.example.data.model.MilestoneEntity
 import com.example.data.model.SubmissionEntity
 import com.example.data.model.TeamMetricEntity
+import com.example.data.model.TournamentPlayerEntity
 import com.example.data.model.UserUpvoteEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -18,6 +19,7 @@ class ChampionsRepository(private val dao: ChampionsDao) {
     val userUpvotes: Flow<List<UserUpvoteEntity>> = dao.getUserUpvotes()
     val allTeamMetrics: Flow<List<TeamMetricEntity>> = dao.getAllTeamMetrics()
     val allChallengeTrackings: Flow<List<ChallengeTrackingEntity>> = dao.getAllChallengeTrackings()
+    val allTournamentPlayers: Flow<List<TournamentPlayerEntity>> = dao.getAllTournamentPlayers()
 
     suspend fun seedInitialDataIfNeeded() {
         val existing = dao.getAllChallenges().first()
@@ -252,6 +254,161 @@ class ChampionsRepository(private val dao: ChampionsDao) {
                 )
             )
             dao.insertChallengeTrackings(initialTrackings)
+
+            // Seed Live Tournament Leaderboard Players
+            val initialPlayers = listOf(
+                TournamentPlayerEntity(
+                    id = "p1",
+                    rank = 1,
+                    name = "Alex 'Apex' Rivera",
+                    teamName = "Team Apex",
+                    avatarEmblem = "👑",
+                    totalScore = 9850.0,
+                    matchesPlayed = 18,
+                    winRate = 94.4,
+                    division = "SaaS Speedrun",
+                    tier = "Challenger",
+                    status = "LIVE",
+                    scoreDelta = 320.0,
+                    countryCode = "US"
+                ),
+                TournamentPlayerEntity(
+                    id = "p2",
+                    rank = 2,
+                    name = "David 'Phantom' Zhao",
+                    teamName = "Rift Legends",
+                    avatarEmblem = "🎮",
+                    totalScore = 9420.0,
+                    matchesPlayed = 20,
+                    winRate = 90.0,
+                    division = "Esports Gaming",
+                    tier = "Challenger",
+                    status = "LIVE",
+                    scoreDelta = 280.0,
+                    countryCode = "CA"
+                ),
+                TournamentPlayerEntity(
+                    id = "p3",
+                    rank = 3,
+                    name = "Maya 'DocuAI' Lin",
+                    teamName = "BuildStudio",
+                    avatarEmblem = "🤖",
+                    totalScore = 8910.0,
+                    matchesPlayed = 16,
+                    winRate = 87.5,
+                    division = "AI Multimodal",
+                    tier = "Grandmaster",
+                    status = "ONLINE",
+                    scoreDelta = 190.0,
+                    countryCode = "SG"
+                ),
+                TournamentPlayerEntity(
+                    id = "p4",
+                    rank = 4,
+                    name = "Elena 'Neural' Rostova",
+                    teamName = "Neural Core",
+                    avatarEmblem = "⚡",
+                    totalScore = 8340.0,
+                    matchesPlayed = 14,
+                    winRate = 85.7,
+                    division = "AI Multimodal",
+                    tier = "Grandmaster",
+                    status = "LIVE",
+                    scoreDelta = 240.0,
+                    countryCode = "DE"
+                ),
+                TournamentPlayerEntity(
+                    id = "p5",
+                    rank = 5,
+                    name = "Chris 'Bullseye' Vance",
+                    teamName = "Precision Labs",
+                    avatarEmblem = "🎯",
+                    totalScore = 7890.0,
+                    matchesPlayed = 15,
+                    winRate = 80.0,
+                    division = "SaaS Speedrun",
+                    tier = "Diamond",
+                    status = "ONLINE",
+                    scoreDelta = 150.0,
+                    countryCode = "US"
+                ),
+                TournamentPlayerEntity(
+                    id = "p6",
+                    rank = 6,
+                    name = "Marcus 'Velo' Thorne",
+                    teamName = "HyperDrive Mobile",
+                    avatarEmblem = "📱",
+                    totalScore = 7450.0,
+                    matchesPlayed = 12,
+                    winRate = 83.3,
+                    division = "Mobile Sprint",
+                    tier = "Diamond",
+                    status = "LIVE",
+                    scoreDelta = 310.0,
+                    countryCode = "GB"
+                ),
+                TournamentPlayerEntity(
+                    id = "p7",
+                    rank = 7,
+                    name = "Sophia 'Neon' Valente",
+                    teamName = "Quantum Guild",
+                    avatarEmblem = "🛡️",
+                    totalScore = 7120.0,
+                    matchesPlayed = 17,
+                    winRate = 76.5,
+                    division = "Esports Gaming",
+                    tier = "Diamond",
+                    status = "ONLINE",
+                    scoreDelta = 110.0,
+                    countryCode = "BR"
+                ),
+                TournamentPlayerEntity(
+                    id = "p8",
+                    rank = 8,
+                    name = "Viktor 'Krypton' Krum",
+                    teamName = "FlowState",
+                    avatarEmblem = "🚀",
+                    totalScore = 6780.0,
+                    matchesPlayed = 11,
+                    winRate = 72.7,
+                    division = "Mobile Sprint",
+                    tier = "Master",
+                    status = "RESTING",
+                    scoreDelta = 90.0,
+                    countryCode = "BG"
+                ),
+                TournamentPlayerEntity(
+                    id = "p9",
+                    rank = 9,
+                    name = "Liam 'Hydra' O'Connor",
+                    teamName = "Apex Studio",
+                    avatarEmblem = "🔥",
+                    totalScore = 6430.0,
+                    matchesPlayed = 10,
+                    winRate = 70.0,
+                    division = "SaaS Speedrun",
+                    tier = "Master",
+                    status = "ONLINE",
+                    scoreDelta = 130.0,
+                    countryCode = "IE"
+                ),
+                TournamentPlayerEntity(
+                    id = "p10",
+                    rank = 10,
+                    name = "Zoe 'Cipher' Takahashi",
+                    teamName = "Nexus Logic",
+                    avatarEmblem = "✨",
+                    totalScore = 6150.0,
+                    matchesPlayed = 9,
+                    winRate = 77.8,
+                    division = "AI Multimodal",
+                    tier = "Elite",
+                    status = "LIVE",
+                    scoreDelta = 210.0,
+                    countryCode = "JP"
+                )
+            )
+            dao.insertTournamentPlayers(initialPlayers)
         }
     }
 
@@ -289,6 +446,36 @@ class ChampionsRepository(private val dao: ChampionsDao) {
 
     suspend fun saveChallengeTracking(tracking: ChallengeTrackingEntity) {
         dao.insertChallengeTracking(tracking)
+    }
+
+    suspend fun saveTournamentPlayer(player: TournamentPlayerEntity) {
+        dao.insertTournamentPlayer(player)
+    }
+
+    suspend fun boostPlayerScore(playerId: String, boostDelta: Double) {
+        val player = dao.getTournamentPlayerById(playerId) ?: return
+        val newScore = player.totalScore + boostDelta
+        dao.updatePlayerScore(playerId, newScore, boostDelta)
+    }
+
+    suspend fun simulateLiveTournamentRounds() {
+        val players = dao.getAllTournamentPlayers().first()
+        if (players.isEmpty()) return
+
+        // Pick 2-3 random players and add random delta points (50..350 pts)
+        val selected = players.shuffled().take(3)
+        for (p in selected) {
+            val delta = (50..350).random().toDouble()
+            val newScore = p.totalScore + delta
+            dao.updatePlayerScore(p.id, newScore, delta)
+        }
+
+        // Recompute ranks based on new scores
+        val updatedList = dao.getAllTournamentPlayers().first().sortedByDescending { it.totalScore }
+        val reRanked = updatedList.mapIndexed { index, item ->
+            item.copy(rank = index + 1)
+        }
+        dao.insertTournamentPlayers(reRanked)
     }
 }
 

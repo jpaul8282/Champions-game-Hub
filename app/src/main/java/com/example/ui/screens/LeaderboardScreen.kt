@@ -23,10 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -39,9 +41,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,10 +62,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.SubmissionEntity
+import com.example.data.model.TournamentPlayerEntity
 import com.example.ui.theme.BlueAccent
 import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.GoldPrimary
+import com.example.ui.viewmodel.PlayerSortColumn
 import com.example.ui.viewmodel.SortOption
+import com.example.ui.viewmodel.SortOrder
+import com.example.ui.viewmodel.TournamentFilter
 
 @Composable
 fun LeaderboardScreen(
@@ -70,9 +81,22 @@ fun LeaderboardScreen(
     onCategorySelect: (String) -> Unit,
     sortOption: SortOption,
     onSortOptionSelect: (SortOption) -> Unit,
+    selectedTournamentFilter: TournamentFilter = TournamentFilter.OVERALL,
+    onTournamentFilterSelect: (TournamentFilter) -> Unit = {},
     onUpvoteClick: (SubmissionEntity) -> Unit,
-    onSubmissionClick: (SubmissionEntity) -> Unit
+    onSubmissionClick: (SubmissionEntity) -> Unit,
+    tournamentPlayers: List<TournamentPlayerEntity> = emptyList(),
+    selectedPlayerSortColumn: PlayerSortColumn = PlayerSortColumn.RANK,
+    playerSortOrder: SortOrder = SortOrder.ASCENDING,
+    onSortColumnToggle: (PlayerSortColumn) -> Unit = {},
+    selectedDivision: String = "All",
+    onDivisionSelect: (String) -> Unit = {},
+    playerSearchQuery: String = "",
+    onPlayerSearchQueryChange: (String) -> Unit = {},
+    onBoostPlayerScore: (String) -> Unit = {},
+    onSimulateRound: () -> Unit = {}
 ) {
+    var selectedLeaderboardMode by remember { mutableIntStateOf(0) } // 0: Live Tournament Standings, 1: Project Builds
     val categories = listOf("All", "SaaS / Fullstack", "Esports & Gaming", "Artificial Intelligence")
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
@@ -86,26 +110,138 @@ fun LeaderboardScreen(
             .testTag("leaderboard_screen_list"),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Search & Filter Header
+        // --- View Mode Selector Tab Bar: Live Players vs Project Builds ---
         item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("leaderboard_view_mode_toggle"),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = { Text("Search apps, teams, creators...") },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
-                    },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = GoldPrimary
-                    ),
+                Row(
                     modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    // Tab 0: Live Standings (Room table with sortable Rank, Name, Total Score)
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { selectedLeaderboardMode = 0 }
+                            .testTag("tab_live_standings"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selectedLeaderboardMode == 0) GoldPrimary else Color.Transparent
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FlashOn,
+                                contentDescription = null,
+                                tint = if (selectedLeaderboardMode == 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Live Standings",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selectedLeaderboardMode == 0) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedLeaderboardMode == 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Tab 1: Project Builds
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { selectedLeaderboardMode = 1 }
+                            .testTag("tab_project_builds"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selectedLeaderboardMode == 1) GoldPrimary else Color.Transparent
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.WorkspacePremium,
+                                contentDescription = null,
+                                tint = if (selectedLeaderboardMode == 1) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Project Builds",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selectedLeaderboardMode == 1) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedLeaderboardMode == 1) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selectedLeaderboardMode == 0) {
+            // =========================================================================
+            // MODE 0: LIVE TOURNAMENT LEADERBOARD TABLE (Sortable Rank, Name, Total Score)
+            // =========================================================================
+            item {
+                LiveTournamentLeaderboardTable(
+                    players = tournamentPlayers,
+                    selectedSortColumn = selectedPlayerSortColumn,
+                    sortOrder = playerSortOrder,
+                    onSortColumnToggle = onSortColumnToggle,
+                    selectedDivision = selectedDivision,
+                    onDivisionSelect = onDivisionSelect,
+                    searchQuery = playerSearchQuery,
+                    onSearchQueryChange = onPlayerSearchQueryChange,
+                    onBoostScore = onBoostPlayerScore,
+                    onSimulateRound = onSimulateRound
+                )
+            }
+        } else {
+            // =========================================================================
+            // MODE 1: PROJECT SUBMISSIONS LEADERBOARD
+            // =========================================================================
+
+            // Tournament Rankings Filter Banner
+            item {
+                TournamentRankingFilterBar(
+                    selectedFilter = selectedTournamentFilter,
+                    onFilterSelect = onTournamentFilterSelect,
+                    matchingCount = submissions.size
+                )
+            }
+
+            // Search & Sort Header
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text("Search apps, teams, creators...") },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = GoldPrimary
+                        ),
+                        modifier = Modifier
                         .weight(1f)
                         .testTag("leaderboard_search_input")
                 )
@@ -142,7 +278,7 @@ fun LeaderboardScreen(
             }
         }
 
-        // Category Chips
+        // Category / Division Chips
         item {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -168,7 +304,7 @@ fun LeaderboardScreen(
         if (top3.isNotEmpty() && searchQuery.isBlank() && selectedCategory == "All") {
             item {
                 Text(
-                    text = "🏆 Champions Podium",
+                    text = "🏆 Champions Podium • ${selectedTournamentFilter.title}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -231,7 +367,7 @@ fun LeaderboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (top3.isNotEmpty() && searchQuery.isBlank() && selectedCategory == "All") "Overall Standings" else "Leaderboard Results",
+                    text = if (top3.isNotEmpty() && searchQuery.isBlank() && selectedCategory == "All") "${selectedTournamentFilter.title} Standings" else "Leaderboard Results",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -292,6 +428,7 @@ fun LeaderboardScreen(
                     onRowClick = { onSubmissionClick(submission) }
                 )
             }
+        }
         }
 
         item {
@@ -504,6 +641,111 @@ fun LeaderboardRankRow(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun TournamentRankingFilterBar(
+    selectedFilter: TournamentFilter,
+    onFilterSelect: (TournamentFilter) -> Unit,
+    matchingCount: Int,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("tournament_ranking_filter_bar")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "TOURNAMENT RANKINGS",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = GoldPrimary,
+                        letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)
+                    )
+                    Text(
+                        text = "Select Leaderboard View",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = "$matchingCount Builds",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Scrollable Segmented Filter Buttons
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(TournamentFilter.values()) { filter ->
+                    val isSelected = filter == selectedFilter
+                    val icon = when (filter) {
+                        TournamentFilter.OVERALL -> Icons.Default.EmojiEvents
+                        TournamentFilter.MRR -> Icons.Default.AttachMoney
+                        TournamentFilter.UPVOTES -> Icons.Default.ThumbUp
+                        TournamentFilter.RECENT -> Icons.Default.Leaderboard
+                    }
+
+                    Surface(
+                        onClick = { onFilterSelect(filter) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) GoldPrimary else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.testTag("tournament_filter_${filter.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = filter.title,
+                                tint = if (isSelected) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = filter.title,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (isSelected) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = selectedFilter.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+            )
         }
     }
 }

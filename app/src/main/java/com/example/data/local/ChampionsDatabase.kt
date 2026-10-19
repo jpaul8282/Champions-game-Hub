@@ -9,6 +9,7 @@ import com.example.data.model.ChallengeTrackingEntity
 import com.example.data.model.MilestoneEntity
 import com.example.data.model.SubmissionEntity
 import com.example.data.model.TeamMetricEntity
+import com.example.data.model.TournamentPlayerEntity
 import com.example.data.model.UserUpvoteEntity
 
 @Database(
@@ -18,9 +19,10 @@ import com.example.data.model.UserUpvoteEntity
         MilestoneEntity::class,
         UserUpvoteEntity::class,
         TeamMetricEntity::class,
-        ChallengeTrackingEntity::class
+        ChallengeTrackingEntity::class,
+        TournamentPlayerEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class ChampionsDatabase : RoomDatabase() {

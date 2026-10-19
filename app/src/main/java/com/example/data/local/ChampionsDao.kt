@@ -10,6 +10,7 @@ import com.example.data.model.ChallengeTrackingEntity
 import com.example.data.model.MilestoneEntity
 import com.example.data.model.SubmissionEntity
 import com.example.data.model.TeamMetricEntity
+import com.example.data.model.TournamentPlayerEntity
 import com.example.data.model.UserUpvoteEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -95,5 +96,30 @@ interface ChampionsDao {
 
     @Query("DELETE FROM user_upvotes WHERE submissionId = :submissionId")
     suspend fun deleteUpvote(submissionId: String)
+
+    // Tournament Players (Live Tournament Leaderboard)
+    @Query("SELECT * FROM tournament_players ORDER BY rank ASC, totalScore DESC")
+    fun getAllTournamentPlayers(): Flow<List<TournamentPlayerEntity>>
+
+    @Query("SELECT * FROM tournament_players WHERE division = :division ORDER BY rank ASC, totalScore DESC")
+    fun getTournamentPlayersByDivision(division: String): Flow<List<TournamentPlayerEntity>>
+
+    @Query("SELECT * FROM tournament_players WHERE id = :id")
+    suspend fun getTournamentPlayerById(id: String): TournamentPlayerEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTournamentPlayer(player: TournamentPlayerEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTournamentPlayers(players: List<TournamentPlayerEntity>)
+
+    @Update
+    suspend fun updateTournamentPlayer(player: TournamentPlayerEntity)
+
+    @Query("UPDATE tournament_players SET totalScore = :newScore, scoreDelta = :delta, lastUpdated = :timestamp WHERE id = :id")
+    suspend fun updatePlayerScore(id: String, newScore: Double, delta: Double, timestamp: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM tournament_players WHERE id = :id")
+    suspend fun deleteTournamentPlayer(id: String)
 }
 

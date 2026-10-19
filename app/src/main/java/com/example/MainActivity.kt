@@ -8,6 +8,7 @@ import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.ChallengeEntity
 import com.example.ui.navigation.AppTab
+import com.example.ui.screens.AccountSettingsScreen
 import com.example.ui.screens.ActivityFeedScreen
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.ChallengesScreen
@@ -95,10 +97,19 @@ fun ChampionsHubApp(viewModel: ChampionsViewModel) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
     val sortOption by viewModel.selectedSortOption.collectAsStateWithLifecycle()
+    val selectedTournamentFilter by viewModel.selectedTournamentFilter.collectAsStateWithLifecycle()
 
     val selectedSubmission by viewModel.selectedSubmission.collectAsStateWithLifecycle()
     val showSubmitDialog by viewModel.showSubmitDialog.collectAsStateWithLifecycle()
     val showMilestoneDialog by viewModel.showMilestoneDialog.collectAsStateWithLifecycle()
+    val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
+
+    // Live Tournament Leaderboard States
+    val filteredTournamentPlayers by viewModel.filteredTournamentPlayers.collectAsStateWithLifecycle()
+    val selectedPlayerSortColumn by viewModel.selectedPlayerSortColumn.collectAsStateWithLifecycle()
+    val playerSortOrder by viewModel.playerSortOrder.collectAsStateWithLifecycle()
+    val selectedDivision by viewModel.selectedDivision.collectAsStateWithLifecycle()
+    val playerSearchQuery by viewModel.playerSearchQuery.collectAsStateWithLifecycle()
 
     // If a project detail is selected, show full detail screen
     if (selectedSubmission != null) {
@@ -136,7 +147,7 @@ fun ChampionsHubApp(viewModel: ChampionsViewModel) {
                     Box(
                         modifier = Modifier
                             .padding(end = 16.dp)
-                            .size(38.dp)
+                            .size(42.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.linearGradient(
@@ -145,12 +156,14 @@ fun ChampionsHubApp(viewModel: ChampionsViewModel) {
                             )
                             .padding(2.dp)
                             .clip(CircleShape)
-                            .background(DarkSurface),
+                            .background(DarkSurface)
+                            .clickable { currentTab = AppTab.SETTINGS }
+                            .testTag("top_bar_avatar_profile"),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "JD",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "${userProfile.avatarEmblem} ${userProfile.avatarInitials}",
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -235,8 +248,20 @@ fun ChampionsHubApp(viewModel: ChampionsViewModel) {
                         onCategorySelect = { viewModel.onCategorySelect(it) },
                         sortOption = sortOption,
                         onSortOptionSelect = { viewModel.onSortOptionSelect(it) },
+                        selectedTournamentFilter = selectedTournamentFilter,
+                        onTournamentFilterSelect = { viewModel.onTournamentFilterSelect(it) },
                         onUpvoteClick = { viewModel.toggleUpvote(it) },
-                        onSubmissionClick = { viewModel.selectSubmission(it) }
+                        onSubmissionClick = { viewModel.selectSubmission(it) },
+                        tournamentPlayers = filteredTournamentPlayers,
+                        selectedPlayerSortColumn = selectedPlayerSortColumn,
+                        playerSortOrder = playerSortOrder,
+                        onSortColumnToggle = { viewModel.onTogglePlayerSort(it) },
+                        selectedDivision = selectedDivision,
+                        onDivisionSelect = { viewModel.onSelectDivision(it) },
+                        playerSearchQuery = playerSearchQuery,
+                        onPlayerSearchQueryChange = { viewModel.onPlayerSearchQueryChange(it) },
+                        onBoostPlayerScore = { viewModel.boostPlayerScore(it) },
+                        onSimulateRound = { viewModel.simulateLiveRound() }
                     )
 
                     AppTab.SHOWCASE -> ShowcaseScreen(
@@ -253,6 +278,11 @@ fun ChampionsHubApp(viewModel: ChampionsViewModel) {
 
                     AppTab.ANALYTICS -> AnalyticsScreen(
                         submissions = allSubmissions
+                    )
+
+                    AppTab.SETTINGS -> AccountSettingsScreen(
+                        profile = userProfile,
+                        onSaveProfile = { viewModel.updateUserProfile(it) }
                     )
                 }
             }

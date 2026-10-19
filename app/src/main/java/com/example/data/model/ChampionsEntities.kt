@@ -78,3 +78,21 @@ data class UserUpvoteEntity(
     @PrimaryKey val submissionId: String
 )
 
+@Entity(tableName = "tournament_players")
+data class TournamentPlayerEntity(
+    @PrimaryKey val id: String,
+    val rank: Int,
+    val name: String,
+    val teamName: String,
+    val avatarEmblem: String = "⚡",
+    val totalScore: Double,
+    val matchesPlayed: Int = 12,
+    val winRate: Double = 82.5,
+    val division: String = "SaaS Speedrun", // SaaS Speedrun, Esports Gaming, AI Multimodal, Mobile Sprint
+    val tier: String = "Grandmaster", // Challenger, Grandmaster, Diamond, Master, Elite
+    val status: String = "LIVE", // LIVE, IN MATCH, ONLINE, COMPLETED
+    val scoreDelta: Double = 0.0, // Delta from latest round
+    val countryCode: String = "US",
+    val lastUpdated: Long = System.currentTimeMillis()
+)
+
