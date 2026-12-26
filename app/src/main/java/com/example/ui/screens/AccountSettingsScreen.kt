@@ -86,7 +86,10 @@ data class UserProfileState(
     val avatarEmblem: String = "👑",
     val avatarColorHex: String = "#FFD700",
     val enableMilestoneAlerts: Boolean = true,
-    val enableLeaderboardAlerts: Boolean = true
+    val enableLeaderboardAlerts: Boolean = true,
+    val equippedSsfBadgeId: String = "ssf_iron_will",
+    val equippedSsfBadgeTitle: String = "SSF Iron Will",
+    val equippedSsfBadgeEmblem: String = "🛡️"
 )
 
 data class ChatMessage(
@@ -188,12 +191,12 @@ fun AccountSettingsScreen(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
                         tint = if (selectedTab == 0) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Avatar & Profile",
-                        style = MaterialTheme.typography.labelLarge,
+                        text = "Profile",
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
                         color = if (selectedTab == 0) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -204,6 +207,35 @@ fun AccountSettingsScreen(
                 onClick = { selectedTab = 1 },
                 shape = RoundedCornerShape(12.dp),
                 color = if (selectedTab == 1) GoldPrimary else Color.Transparent,
+                modifier = Modifier
+                    .weight(1.2f)
+                    .testTag("tab_ssf_badges")
+            ) {
+                Row(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shield,
+                        contentDescription = null,
+                        tint = if (selectedTab == 1) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "SSF Badges",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selectedTab == 1) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Surface(
+                onClick = { selectedTab = 2 },
+                shape = RoundedCornerShape(12.dp),
+                color = if (selectedTab == 2) GoldPrimary else Color.Transparent,
                 modifier = Modifier
                     .weight(1f)
                     .testTag("tab_ai_chatbot")
@@ -216,15 +248,15 @@ fun AccountSettingsScreen(
                     Icon(
                         imageVector = Icons.Default.SmartToy,
                         contentDescription = null,
-                        tint = if (selectedTab == 1) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        tint = if (selectedTab == 2) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "AI Chatbot",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selectedTab == 1) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "AI Chat",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selectedTab == 2) Color(0xFF1D192B) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -232,13 +264,24 @@ fun AccountSettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (selectedTab == 0) {
-            ProfileAndAvatarSection(
+        when (selectedTab) {
+            0 -> ProfileAndAvatarSection(
                 initialProfile = profile,
                 onSave = onSaveProfile
             )
-        } else {
-            AIChatbotSection()
+            1 -> SsfBadgesVaultScreen(
+                equippedBadgeId = profile.equippedSsfBadgeId,
+                onEquipBadge = { badge ->
+                    onSaveProfile(
+                        profile.copy(
+                            equippedSsfBadgeId = badge.id,
+                            equippedSsfBadgeTitle = badge.title,
+                            equippedSsfBadgeEmblem = badge.iconEmblem
+                        )
+                    )
+                }
+            )
+            else -> AIChatbotSection()
         }
     }
 }
@@ -332,6 +375,29 @@ fun ProfileAndAvatarSection(
                         style = MaterialTheme.typography.bodyMedium,
                         color = GoldPrimary
                     )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Equipped SSF Badge Pill
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = GoldPrimary.copy(alpha = 0.15f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(text = initialProfile.equippedSsfBadgeEmblem, fontSize = 14.sp)
+                            Text(
+                                text = initialProfile.equippedSsfBadgeTitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = GoldPrimary
+                            )
+                        }
+                    }
                 }
             }
         }
